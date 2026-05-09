@@ -14,5 +14,7 @@ public class TransactionListResponse {
     private BigDecimal amount;
     private String status;
     private String direction; // IN / OUT
+    private String counterPartyAccountNumber;
+    private String counterpartyUserName;
     private LocalDateTime createdAt;
 }

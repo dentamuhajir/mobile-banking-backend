@@ -2,9 +2,11 @@ package com.bank.mobilebanking.application.service;
 
 import com.bank.mobilebanking.domain.entity.Account;
 import com.bank.mobilebanking.domain.entity.Transaction;
+import com.bank.mobilebanking.domain.entity.User;
 import com.bank.mobilebanking.domain.exception.BusinessException;
 import com.bank.mobilebanking.infrastructure.persistence.AccountRepository;
 import com.bank.mobilebanking.infrastructure.persistence.TransactionRepository;
+import com.bank.mobilebanking.infrastructure.persistence.UserRepository;
 import com.bank.mobilebanking.web.dto.TransactionDetailResponse;
 import com.bank.mobilebanking.web.dto.TransactionListResponse;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,7 @@ public class TransactionHistoryService {
 
     private final TransactionRepository transactionRepository;
     private final AccountRepository accountRepository;
+    private final UserRepository userRepository;
 
     public List<TransactionListResponse> getUserTransactions(UUID userId) {
 
@@ -43,12 +46,17 @@ public class TransactionHistoryService {
                             ? "OUT"
                             : "IN";
 
+                    Account counterPartyAccount = accountRepository.findById(tx.getDestinationAccountId()).orElseThrow();
+                    User counterPartyUser = userRepository.findById(counterPartyAccount.getUserId()).orElseThrow();
+
                     return TransactionListResponse.builder()
                             .transactionId(tx.getId().toString())
                             .type(tx.getType())
                             .amount(tx.getAmount())
                             .status(tx.getStatus())
                             .direction(direction)
+                            .counterPartyAccountNumber(counterPartyAccount.getAccountNumber())
+                            .counterpartyUserName(counterPartyUser.getUsername())
                             .createdAt(tx.getCreatedAt())
                             .build();
                 })
