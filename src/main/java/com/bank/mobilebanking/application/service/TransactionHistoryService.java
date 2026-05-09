@@ -45,8 +45,9 @@ public class TransactionHistoryService {
                     String direction = tx.getSourceAccountId().equals(account.getId())
                             ? "OUT"
                             : "IN";
+                    UUID counterPartyAccountId = direction.equals("OUT") ? tx.getDestinationAccountId() : tx.getSourceAccountId();
 
-                    Account counterPartyAccount = accountRepository.findById(tx.getDestinationAccountId()).orElseThrow();
+                    Account counterPartyAccount = accountRepository.findById(counterPartyAccountId).orElseThrow();
                     User counterPartyUser = userRepository.findById(counterPartyAccount.getUserId()).orElseThrow();
 
                     return TransactionListResponse.builder()
