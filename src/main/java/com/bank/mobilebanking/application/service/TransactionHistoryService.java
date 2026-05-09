@@ -14,7 +14,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -40,6 +43,54 @@ public class TransactionHistoryService {
                         account.getId()
                 );
 
+        Set<UUID> counterPartyAccountIds = transactions.stream().map(tx -> {
+            if (tx.getSourceAccountId().equals(account.getId())) {
+                return tx.getDestinationAccountId();
+            } else {
+                return tx.getSourceAccountId();
+            }
+        }).collect(Collectors.toSet());
+
+        System.out.println("======= List of Counter ID =======");
+        counterPartyAccountIds.forEach(id -> System.out.println("Counter ID: " + id));
+        System.out.println("===============================");
+
+        Map<UUID, Account> accountMap =
+                accountRepository.findAllById(counterPartyAccountIds)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                Account::getId,
+                                Function.identity()
+                        ));
+
+        System.out.println("======= DETAIL ACCOUNT MAP =======");
+        accountMap.forEach((id, acc) -> {
+            System.out.println("ID: " + id + " | Account Number: " + acc.getAccountNumber());
+        });
+
+        System.out.println("==================================");
+
+        // COLLECT USER IDS
+        Set<UUID> userIds = accountMap.values()
+                .stream()
+                .map(Account::getUserId)
+                .collect(Collectors.toSet());
+
+        // FETCH ALL USERS IN ONE QUERY
+        Map<UUID, User> userMap =
+                userRepository.findAllById(userIds)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                User::getId,
+                                Function.identity()
+                        ));
+
+        System.out.println("======= DETAIL USER MAP =======");
+        userMap.forEach((id, user) -> {
+            System.out.println("User ID: " + id + " | Username: " + user.getUsername());
+        });
+        System.out.println("===============================");
+
         return transactions.stream()
                 .map(tx -> {
                     String direction = tx.getSourceAccountId().equals(account.getId())
@@ -47,8 +98,13 @@ public class TransactionHistoryService {
                             : "IN";
                     UUID counterPartyAccountId = direction.equals("OUT") ? tx.getDestinationAccountId() : tx.getSourceAccountId();
 
-                    Account counterPartyAccount = accountRepository.findById(counterPartyAccountId).orElseThrow();
-                    User counterPartyUser = userRepository.findById(counterPartyAccount.getUserId()).orElseThrow();
+                    //Account counterPartyAccount = accountRepository.findById(counterPartyAccountId).orElseThrow();.
+                    Account counterPartyAccount =
+                            accountMap.get(counterPartyAccountId);
+
+                    //User counterPartyUser = userRepository.findById(counterPartyAccount.getUserId()).orElseThrow();
+                    User counterPartyUser =
+                            userMap.get(counterPartyAccount.getUserId());
 
                     return TransactionListResponse.builder()
                             .transactionId(tx.getId().toString())
