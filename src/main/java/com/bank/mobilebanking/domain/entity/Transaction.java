@@ -30,6 +30,9 @@ public class Transaction {
     private BigDecimal amount;
     private String description;
 
+    @Column(name = "idempotency_key")
+    private String idempotencyKey;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 }

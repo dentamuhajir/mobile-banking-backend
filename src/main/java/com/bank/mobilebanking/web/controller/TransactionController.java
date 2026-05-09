@@ -43,6 +43,7 @@ public class TransactionController {
 
     @PostMapping("/transfer")
     public ApiResponse<TransferResponse> transfer(
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
             @AuthenticationPrincipal AppUserDetails user,
             @RequestBody TransferRequest request
     ) {
@@ -50,7 +51,8 @@ public class TransactionController {
                 user.getUserId(),
                 request.getDestinationAccountNumber(),
                 request.getAmount(),
-                request.getDescription()
+                request.getDescription(),
+                idempotencyKey
         );
 
         TransferResponse response = TransferResponse.builder()

@@ -24,7 +24,8 @@ public class TransferService {
     public Transaction transfer(UUID userId,
                                 String destinationAccountNumber,
                                 BigDecimal amount,
-                                String description) {
+                                String description,
+                                String idempotencyKey) {
 
         if (amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new BusinessException(
@@ -40,6 +41,17 @@ public class TransferService {
                         "Sender account not found",
                         HttpStatus.NOT_FOUND
                 ));
+
+        transactionRepository.findBySourceAccountIdAndIdempotencyKey(
+                sender.getId(),
+                idempotencyKey
+        ).ifPresent(tx -> {
+            throw new BusinessException(
+                    "DUPLICATE_TRANSACTION",
+                    "A transaction with the same idempotency key already exists",
+                    HttpStatus.CONFLICT
+            );
+        });
 
         Account receiver = accountRepository.findByAccountNumber(destinationAccountNumber)
                 .orElseThrow(() -> new BusinessException(
@@ -92,6 +104,7 @@ public class TransferService {
                 .destinationAccountId(receiverLocked.getId())
                 .amount(amount)
                 .description(description)
+                .idempotencyKey(idempotencyKey)
                 .createdAt(LocalDateTime.now())
                 .build();
 
