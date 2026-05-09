@@ -19,6 +19,7 @@ public class TransferService {
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
     private final LedgerRepository ledgerRepository;
+    private final FraudDetectionService fraudDetectionService;
 
     @Transactional
     public Transaction transfer(UUID userId,
@@ -128,6 +129,9 @@ public class TransferService {
                 .amount(amount)
                 .createdAt(LocalDateTime.now())
                 .build());
+
+        // ASYNC FRAUD DETECTION
+        fraudDetectionService.analyzeTransaction(tx);
 
         return tx;
     }
