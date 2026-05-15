@@ -20,6 +20,7 @@ public class TransferService {
     private final TransactionRepository transactionRepository;
     private final LedgerRepository ledgerRepository;
     private final FraudDetectionService fraudDetectionService;
+    private final TransactionIndexService transactionIndexService;
 
     @Transactional
     public Transaction transfer(UUID userId,
@@ -132,6 +133,13 @@ public class TransferService {
 
         // ASYNC FRAUD DETECTION
         fraudDetectionService.analyzeTransaction(tx);
+        // ASYNC ELASTICSEARCH INDEXING
+        //transactionIndexService.index(tx);
+        try {
+            transactionIndexService.index(tx);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
 
         return tx;
     }
